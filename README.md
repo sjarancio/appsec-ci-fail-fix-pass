@@ -9,7 +9,7 @@ Security that **developers actually use** must be:
 - **Enforceable** (branch protection/rulesets),
 - **Low-friction** (no special local steps).
 
-This repo shows exactly that, end-to-end.
+This repo shows exactly that, end-to-end. 
 
 ---
 
