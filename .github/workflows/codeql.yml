@@ -30,7 +30,9 @@ jobs:
     runs-on: ${{ (matrix.language == 'swift' && 'macos-latest') || 'ubuntu-latest' }}
     permissions:
       # required for all workflows
+      contents: read
       security-events: write
+      actions: read
 
       # required to fetch internal or private CodeQL packs
       packages: read
@@ -96,3 +98,21 @@ jobs:
       uses: github/codeql-action/analyze@v3
       with:
         category: "/language:${{matrix.language}}"
+
+      # Hard fail the job if High/Critical CodeQL alerts remain on this PR commit
+      - name: Fail on High/Critical CodeQL alerts
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          sudo apt-get update -y && sudo apt-get install -y jq
+          URL="https://api.github.com/repos/${{ github.repository }}/code-scanning/alerts?ref=${{ github.sha }}&per_page=100"
+          alerts=$(curl -s -H "Authorization: token $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" "$URL")
+          count=$(echo "$alerts" | jq '[.[] | select(.state=="open" and (.security_severity_level=="high" or .security_severity_level=="critical"))] | length')
+          echo "High/Critical alerts on this commit: $count"
+          if [ "$count" -gt 0 ]; then
+            echo "::error::Found $count High/Critical CodeQL alerts."
+            exit 1
+          fi
+
