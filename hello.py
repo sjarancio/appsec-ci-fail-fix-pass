@@ -1,19 +1,17 @@
-# Shamelessly copied from http://flask.pocoo.org/docs/quickstart/
 from flask import Flask, request
-import base64, pickle
+import base64, json  # add json, you can remove pickle now
 
 app = Flask(__name__)
 
-@app.route('/')
-def hello_world():
-    return 'Hello World!'
+@app.route("/")
+def hello():
+    return "Hello, World!"
 
-if __name__ == '__main__':
-    app.run()
-
-# ❌ Deliberately unsafe: user-controlled pickle deserialization (CodeQL High)
+# ✅ Safe: JSON instead of pickle
 @app.route("/echo")
 def echo():
     data_b64 = request.args.get("data", "")
-    obj = pickle.loads(base64.b64decode(data_b64))
-    return str(obj)
+    payload = base64.b64decode(data_b64).decode("utf-8")
+    obj = json.loads(payload)
+    return json.dumps(obj)
+
